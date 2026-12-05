@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a change to OverTerm
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security or platform considerations
+      description: Could this involve remote commands, credentials, file writes, or platform-specific behavior?

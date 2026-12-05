@@ -1,0 +1,28 @@
+{
+  "name": "overterm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local-first SSH workspace for people and AI agents",
+  "license": "GPL-3.0-only",
+  "main": "dist/main/main.js",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dev": "npm run build && electron .",
+    "build": "tsc -p tsconfig.main.json && tsc -p tsconfig.json && vite build",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "electron": "45.6.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}
