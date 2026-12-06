@@ -1,6 +1,6 @@
 # Security policy
 
-OverTerm is in early development and is not ready for production infrastructure.
+OverTerm is in early development and is not ready for production infrastructure. External AI client connectivity is a planned feature and is not implemented in the current shell.
 
 ## Supported versions
 

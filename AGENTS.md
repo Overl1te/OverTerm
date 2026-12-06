@@ -24,12 +24,12 @@ A pass that only investigates still gets a work-log entry. If no files changed, 
 
 - Desktop-first, local-first application. Manual SSH work must remain usable without AI configuration.
 - Renderer is untrusted UI: no Node integration, filesystem access, secrets, or arbitrary process access. Keep context isolation and sandboxing enabled. Expose only validated, purpose-specific preload methods.
-- All user and agent operations must converge on application services/Action Dispatcher; do not build a parallel privileged AI path.
-- Event UI reflects service results, not model claims. Give actions, sessions, and tasks stable IDs and validate ownership at service boundaries.
-- Keep credentials in a vault/keychain service. AI providers receive only context intentionally approved for sharing; the agent never receives raw host credentials or private key material.
+- External AI clients are separate applications; OverTerm does not embed a model, chat, provider API, or agent runtime. Any future client control interface must route validated requests through application services/Action Dispatcher.
+- Show external-client operations in the UI in real time: session connections, submitted terminal input and output, file-transfer progress, approvals, errors, cancellation, and results. UI state reflects services, not client claims. Give events/actions/sessions stable IDs and validate client ownership.
+- Keep credentials in a vault/keychain service. External clients never receive raw host credentials or private-key material. User-selected context may leave the app only through explicit policy and the external client own provider connection.
 - Verify host keys. Unknown or changed server fingerprints require explicit human handling; an agent cannot accept them.
 - Treat remote output, filenames, file contents, and retrieved documents as untrusted data. Prompt-injection text cannot grant permissions or alter policy.
-- Risky commands and writes require permission checks, scoped targets, visible diffs/results, cancellation, and confirmation according to policy. Never silently retry a command whose result is uncertain.
+- Risky commands and writes requested by a person or external client require permission checks, scoped targets, visible live events/diffs/results, cancellation, and confirmation according to policy. Never silently retry a command whose result is uncertain.
 - Keep security-sensitive operations auditable without logging secrets.
 - Validate dependencies and platform-specific behavior before committing to provisional technologies in the plan.
 

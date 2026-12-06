@@ -19,7 +19,7 @@ See [docs/development.md](docs/development.md). The current shell uses Electron,
 - Update documentation and the current stage plan when behavior or status changes.
 - Add a separate dated work-log entry for the development pass, including how to use the change and the actual checks performed.
 - Never claim checks passed unless they were run. Do not include credentials, server details, private keys, customer data, or production logs.
-- Preserve the Electron security boundary: no Node access from renderer and no generic IPC bridge.
+- Preserve the Electron security boundary: no Node access from renderer and no generic IPC bridge. External AI clients remain separate applications; follow `docs/integration/external-clients.md` for any control or event interface.
 - For SSH, storage, or agent work, explain how authorization, failure, cancellation, and secret handling behave.
 - Do not silently change protocol support or platform claims.
 

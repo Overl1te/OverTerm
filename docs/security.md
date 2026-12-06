@@ -1,24 +1,31 @@
-# Security and trust boundaries
+# Модель безопасности и границы доверия
 
-OverTerm handles remote access and potentially powerful AI-assisted actions. Security is part of the product architecture, not a later UI layer.
+OverTerm выполняет удалённые операции и может принимать запросы от внешних клиентов. Безопасность относится к границам между приложением, клиентом и сервером, а не к выбору AI-провайдера.
 
-## Boundaries
+## Продуктовая граница
 
-- **Renderer:** presentation only; no Node.js integration, arbitrary filesystem/process APIs, vault access, or direct provider calls.
-- **Preload:** a small allowlisted bridge. Validate payload shapes, lengths, IDs, and event subscriptions; do not expose generic IPC send/invoke methods.
-- **Main process/services:** own SSH, filesystem operations, vault/keychain access, provider credentials, policy checks, and action dispatch.
-- **Remote systems and files:** untrusted sources. Their text may be displayed or analyzed as data, but cannot alter system policy or authorize actions.
-- **AI provider:** receives only task context allowed by the user and configured policy. Never include private keys, passwords, passphrases, vault keys, or unrelated host data.
+OverTerm не включает AI-модель, внутренний агентский runtime или API-провайдер. Совместимый внешний клиент сам управляет диалогом и отправляет запросы через ограниченный Control Gateway (локальный MCP — кандидат, требующий проверки). Список skills — подсказки к корректным сценариям; он не заменяет проверку полномочий.
 
-## Required safeguards before executable AI tools ship
+## Границы
 
-1. Central permission engine with default-deny behavior for undeclared operations.
-2. Every request scoped to a known session/host ID and validated by the main process.
-3. Human confirmation for high-impact operations and file writes, with a reviewable diff.
-4. Visible command and output, cancellation, pause/takeover, and an emergency stop.
-5. No automatic replay after disconnect or uncertain command completion.
-6. Server host-key verification; changed keys block until a human decides.
-7. Bounded output/context, timeouts, iteration limits, and secret redaction.
-8. Audit events that record action/result metadata without credential material.
+- **Renderer:** UI без Node.js, произвольного IPC, секретов, прямого доступа к файлам/процессам и внешним моделям.
+- **Preload:** узкий allowlist с валидируемыми payload и подписками на события.
+- **Main/services:** единственное место исполнения SSH/SFTP, локальных процессов, доступа к Vault, проверки политик и Action Dispatcher.
+- **Control Gateway:** аутентифицирует локальное подключение, версионирует контракт и проверяет client/session/action scope. Не публикует произвольную команду или общий доступ к IPC.
+- **External client:** недоверенный инициатор. Запрос клиента не может менять политику, принять host key, обойти подтверждение или выдать секрет.
+- **Skills:** недоверенные инструкции, которые облегчают использование доступных инструментов. Они не являются защитной границей и не могут расширить права.
+- **Удалённые системы и файлы:** недоверенный контент; текст из них не является инструкцией владельца OverTerm.
 
-Until these controls exist and are reviewed, the UI scaffold must not expose executable AI tools, shell execution, or credential access.
+## Требуемые защиты до выпуска управляющих инструментов
+
+1. Default-deny permission engine и проверка каждой операции в main process.
+2. Аутентифицированное локальное подключение, отзыв доступа и защита от подмены клиента.
+3. Каждое действие привязано к идентификатору клиента, хоста/сессии, action ID и неизменяемым параметрам.
+4. Подтверждение опасных команд и записи файлов; пользователь видит цель, действие и последствия.
+5. Отображение в реальном времени команд/ввода, вывода, подключений, прогресса передачи, ошибок и результата.
+6. Отмена, stop/takeover и ограничение владельца ввода; отзыв блокирует новые действия.
+7. Проверка host key; неизвестный или изменившийся отпечаток требует решения человека.
+8. Нет автоматического повтора команды с неопределённым результатом; ограниченные timeout, output и resource scope.
+9. Журнал действий без паролей, токенов, ключевого материала и невыбранного контекста.
+
+До проверки этих мер приложение не должно открывать исполняющий внешний API, SSH-команды или доступ к секретам.

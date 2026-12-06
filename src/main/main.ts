@@ -1,15 +1,19 @@
+import { registerTerminal } from './terminal';
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from 'electron';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SettingsChannel } from '../shared/desktop';
 import type { SettingsSnapshot } from '../shared/desktop';
-import { isTheme, SettingsService } from './settings';
+import { isTheme, isTerminalColor, isCursorStyle, SettingsService } from './settings';
+import { registerVaultHandlers } from './vault-ipc';
+import type { VaultService } from './vault';
 
 const rendererRoot = path.join(__dirname, '../renderer');
 const rendererUrl = 'overterm://workspace/';
 const windowPartition = 'overterm-workspace';
 
 let mainWindow: BrowserWindow | undefined;
+let vault: VaultService | undefined;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'overterm', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -72,6 +76,15 @@ function registerSettingsHandlers(service: SettingsService): void {
     return service.dispatch({ type: 'settings.setHostPanel', visible });
   });
 
+  register(SettingsChannel.SetTerminalColor, (...args) => {
+    if (args.length !== 1 || !isTerminalColor(args[0])) throw new Error('Invalid terminal color');
+    return service.dispatch({ type: 'settings.setTerminalColor', color: args[0] });
+  });
+  register(SettingsChannel.SetCursorStyle, (...args) => {
+    if (args.length !== 1 || !isCursorStyle(args[0])) throw new Error('Invalid cursor style');
+    return service.dispatch({ type: 'settings.setCursorStyle', style: args[0] });
+  });
+
   service.events.on('changed', (change) => {
     const contents = mainWindow?.webContents;
     if (contents && !contents.isDestroyed() && contents.getURL() === rendererUrl) {
@@ -99,6 +112,8 @@ function createWindow(): void {
 
   mainWindow = window;
   window.on('closed', () => { mainWindow = undefined; });
+  window.on('closed', () => vault?.lock());
+  window.webContents.on('render-process-gone', () => vault?.lock());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.on('will-frame-navigate', (event) => event.preventDefault());
@@ -120,7 +135,7 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow?.focus();
   });
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     const workspaceSession = session.fromPartition(windowPartition);
     workspaceSession.protocol.handle('overterm', serveRenderer);
     workspaceSession.setPermissionCheckHandler(() => false);
@@ -128,7 +143,10 @@ if (!app.requestSingleInstanceLock()) {
     workspaceSession.on('will-download', (event) => event.preventDefault());
 
     registerSettingsHandlers(new SettingsService(path.join(app.getPath('userData'), 'settings.json')));
+    vault = await registerVaultHandlers(path.join(app.getPath('userData'), 'vault', 'store.sqlite'), () => mainWindow,
+      rendererUrl);
     createWindow();
+    registerTerminal(vault, () => mainWindow, rendererUrl, path.join(app.getPath('userData'), 'known-hosts.json'));
     app.on('activate', () => {
       if (!mainWindow) createWindow();
     });
